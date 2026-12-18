@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lantern Ledger — a card duel campaign</title>
+<style>
+  :root{
+    --ink:#f6ead2; --dim:#c9b48a; --panel:#1d1830; --panel2:#282040;
+    --gold:#f2b64f; --ember:#ff7a45; --tide:#4fc3d9; --leaf:#7ed491; --star:#c792ff;
+    --bad:#ff5d6c; --good:#8be08b; --line:#4a3d6e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{height:100%}
+  body{
+    font-family:Georgia,'Times New Roman',serif; color:var(--ink); overflow:hidden;
+    background:
+      radial-gradient(1100px 520px at 50% -12%, #3d2c63 0%, transparent 60%),
+      radial-gradient(800px 420px at 88% 112%, #173a4d 0%, transparent 55%),
+      radial-gradient(700px 400px at 6% 108%, #4d2417 0%, transparent 55%),
+      linear-gradient(180deg,#141126 0%,#0d0b1c 100%);
+  }
+  .stars{position:fixed; inset:0; pointer-events:none; opacity:.75}
+  .stars i{position:absolute; width:3px; height:3px; border-radius:50%; background:#ffe9b8;
+    animation:twinkle 2.8s ease-in-out infinite alternate}
+  @keyframes twinkle{from{opacity:.15}to{opacity:.95}}
+  #app{position:relative; height:100vh; max-width:1280px; margin:0 auto; padding:14px 20px;
+    display:flex; flex-direction:column}
+  button{font-family:inherit; cursor:pointer}
+  .btn{background:linear-gradient(180deg,#f7c65c,#dd9430); color:#2a1a05; border:2px solid #ffe1a0;
+    border-radius:12px; padding:12px 30px; font-size:20px; font-weight:bold; letter-spacing:.04em;
+    box-shadow:0 6px 22px rgba(242,182,79,.35); transition:transform .12s, box-shadow .12s}
+  .btn:hover{transform:translateY(-2px); box-shadow:0 10px 28px rgba(242,182,79,.5)}
+  .btn.ghost{background:transparent; color:var(--ink); border-color:var(--line); box-shadow:none; font-size:16px}
+  .btn:disabled{opacity:.45; cursor:default; transform:none}
+  /* ---------- title ---------- */
+  #title{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; text-align:center}
+  .lantern{font-size:64px; filter:drop-shadow(0 0 26px rgba(242,182,79,.85)); animation:sway 3.4s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+  h1{font-size:74px; letter-spacing:.14em; color:var(--gold);
+    text-shadow:0 0 34px rgba(242,182,79,.45), 0 4px 0 #6b4310}
+  .tagline{font-size:21px; color:var(--dim); font-style:italic; max-width:760px; line-height:1.45}
+  .rivals{display:flex; gap:16px; margin:8px 0 2px}
+  .rival-card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line);
+    border-radius:14px; padding:14px 18px; width:228px; text-align:center}
+  .rival-card .face{font-size:44px; line-height:1.1}
+  .rival-card h3{font-size:19px; color:var(--gold); margin:4px 0}
+  .rival-card p{font-size:14px; color:var(--dim); line-height:1.4}
+  .rival-card .hp{color:var(--bad); font-weight:bold}
+  .howto{display:flex; gap:22px; font-size:15px; color:var(--dim)}
+  .howto b{color:var(--ink)}
+  .suit-ember{color:var(--ember)} .suit-tide{color:var(--tide)}
+  .suit-leaf{color:var(--leaf)} .suit-star{color:var(--star)}
+  /* ---------- battle ---------- */
+  #battle{flex:1; display:none; flex-direction:column; gap:8px; min-height:0}
+  .topbar{display:flex; justify-content:space-between; align-items:center; font-size:16px; color:var(--dim)}
+  .topbar .floor{color:var(--gold); font-weight:bold; letter-spacing:.08em}
+  .arena{display:flex; gap:16px; flex:1; min-height:0}
+  .side{flex:1; display:flex; flex-direction:column; gap:8px; min-width:0}
+  .fighter{background:linear-gradient(180deg,rgba(40,32,64,.92),rgba(24,19,44,.92));
+    border:1px solid var(--line); border-radius:16px; padding:12px 16px; position:relative}
+  .fighter.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .fighter .row{display:flex; align-items:center; gap:14px}
+  .portrait{font-size:58px; width:84px; height:84px; display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 50% 38%, #453469, #1c1636 72%); border:2px solid var(--gold);
+    border-radius:50%; flex:none}
+  .fighter h2{font-size:27px; color:var(--gold)}
+  .fighter .sub{color:var(--dim); font-size:14px; font-style:italic}
+  .bar{height:20px; background:#0c0a18; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:8px; position:relative}
+  .bar i{display:block; height:100%; transition:width .45s ease}
+  .bar.hp i{background:linear-gradient(90deg,#c93b4a,#ff7a6b)}
+  .bar.me i{background:linear-gradient(90deg,#3f9e57,#8be08b)}
+  .bar span{position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:14px; font-weight:bold; text-shadow:0 1px 3px #000}
+  .chips{display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; min-height:28px}
+  .chip{background:#120e24; border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-size:14px}
+  .chip.intent{border-color:var(--bad); color:#ffb3ba}
+  .chip.ward{border-color:var(--tide); color:#bdeef7}
+  .chip.burn{border-color:var(--ember); color:#ffc4a8}
+  .opp-hand{display:flex; gap:8px; justify-content:center; padding:4px 0 2px}
+  .card-back{width:58px; height:82px; border-radius:9px; border:2px solid #6b5aa8;
+    background:repeating-linear-gradient(45deg,#2c2154 0 8px,#241a47 8px 16px);
+    display:flex; align-items:center; justify-content:center; font-size:26px; color:var(--gold);
+    box-shadow:0 4px 12px rgba(0,0,0,.45)}
+  .log{flex:1; background:rgba(13,10,28,.78); border:1px solid var(--line); border-radius:14px;
+    padding:10px 16px; font-size:15.5px; line-height:1.5; overflow:hidden; min-height:104px}
+  .log div{opacity:.92} .log .hl{color:var(--gold)} .log .hurt{color:#ff9aa4} .log .heal{color:var(--good)}
+  .combo{display:flex; align-items:center; gap:10px; font-size:16px; color:var(--dim)}
+  .combo .pips{display:flex; gap:5px}
+  .combo .pip{width:18px; height:18px; border-radius:50%; border:2px solid var(--line); background:#120e24}
+  .combo .pip.on-ember{background:var(--ember)} .combo .pip.on-tide{background:var(--tide)}
+  .combo .pip.on-leaf{background:var(--leaf)} .combo .pip.on-star{background:var(--star)}
+  .hand{display:flex; gap:14px; justify-content:center; align-items:flex-end; padding:6px 0 2px; min-height:216px}
+  .card{width:158px; height:212px; border-radius:14px; padding:10px 12px; position:relative; flex:none;
+    background:linear-gradient(180deg,#fdf3d8,#f0dcb2); color:#33240d; border:3px solid #b98d45;
+    box-shadow:0 10px 24px rgba(0,0,0,.5); transition:transform .15s, box-shadow .15s; text-align:left}
+  .card:hover{transform:translateY(-16px) rotate(-1deg); box-shadow:0 20px 34px rgba(0,0,0,.55)}
+  .card.unplayable{filter:grayscale(.65) brightness(.72)}
+  .card.unplayable:hover{transform:none}
+  .card .cost{position:absolute; top:-12px; left:-12px; width:40px; height:40px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,#e8a33a); border:2px solid #fff3cf;
+    display:flex; align-items:center; justify-content:center; font-size:21px; font-weight:bold; color:#4a2c05;
+    box-shadow:0 4px 10px rgba(0,0,0,.4)}
+  .card .key{position:absolute; top:8px; right:10px; font-size:13px; color:#8a6d3b; border:1px solid #c8a869;
+    border-radius:5px; padding:0 6px}
+  .card h3{font-size:18.5px; line-height:1.15; min-height:44px; padding:2px 26px 0 20px}
+  .card .art{height:74px; border-radius:9px; margin:6px 0; display:flex; align-items:center; justify-content:center;
+    font-size:46px; color:#fff; text-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .card.ember .art{background:linear-gradient(160deg,#ff9a5c,#c93b2e)}
+  .card.tide .art{background:linear-gradient(160deg,#6fd3e7,#2266a3)}
+  .card.leaf .art{background:linear-gradient(160deg,#a5e8a0,#2e7d46)}
+  .card.star .art{background:linear-gradient(160deg,#d3a6ff,#6a3ec9)}
+  .card .suitline{font-size:13px; font-weight:bold; letter-spacing:.1em; text-transform:uppercase}
+  .card.ember .suitline{color:#c2502a} .card.tide .suitline{color:#2266a3}
+  .card.leaf .suitline{color:#2e7d46} .card.star .suitline{color:#6a3ec9}
+  .card p{font-size:14.5px; line-height:1.35; margin-top:3px}
+  .card.rare{border-color:#c792ff; box-shadow:0 10px 26px rgba(150,90,255,.45)}
+  .controls{display:flex; justify-content:space-between; align-items:center; gap:14px}
+  .oil{font-size:20px; color:var(--gold); font-weight:bold}
+  .oil .drop{opacity:.25} .oil .drop.full{opacity:1; text-shadow:0 0 12px rgba(242,182,79,.9)}
+  .piles{color:var(--dim); font-size:15px}
+  .float-num{position:absolute; font-size:34px; font-weight:bold; color:#ffb3ba; pointer-events:none;
+    animation:floatup 1s ease-out forwards; text-shadow:0 2px 6px #000; z-index:5}
+  @keyframes floatup{from{opacity:1; transform:translateY(0)}to{opacity:0; transform:translateY(-56px)}}
+  /* ---------- draft / end ---------- */
+  #draft,#end{flex:1; display:none; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center}
+  #draft h2,#end h2{font-size:52px; color:var(--gold); letter-spacing:.06em; text-shadow:0 0 26px rgba(242,182,79,.4)}
+  #end .big{font-size:84px}
+  .stats{display:flex; gap:34px; font-size:19px; color:var(--dim)}
+  .stats b{display:block; font-size:34px; color:var(--ink)}
+  .draft-row{display:flex; gap:18px}
+  .draft-row .card{cursor:pointer}
+  .muted{color:var(--dim); font-size:16px}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div id="app">
+
+  <section id="title">
+    <div class="lantern">🏮</div>
+    <h1>LANTERN LEDGER</h1>
+    <p class="tagline">The night market's debts are settled by cards. Chain one suit to stoke your
+      lantern, read every rival's intent, and climb three floors to burn the Ledger itself.</p>
+    <div class="rivals" id="title-rivals"></div>
+    <div class="howto">
+      <span><b>Click</b> or press <b>1–5</b> to play a card</span>
+      <span><b>Space</b> ends your turn</span>
+      <span>Same suit in a row: <b>+2 power</b> per link</span>
+      <span>All <span class="suit-ember">▲</span><span class="suit-tide">●</span><span class="suit-leaf">◆</span><span class="suit-star">★</span> suits in one turn: <b>draw 1, +1 oil</b></span>
+    </div>
+    <button class="btn" id="start-btn">Light the Lantern — Start</button>
+    <p class="muted">A 3-floor card-duel campaign · 28-card deck · draft a reward after every floor · sound on for chimes</p>
+  </section>
+
+  <section id="battle">
+    <div class="topbar">
+      <span class="floor" id="floor-label"></span>
+      <span id="score-label"></span>
+      <span><button class="btn ghost" id="sound-btn">Sound: on</button>
+      <button class="btn ghost" id="restart-btn">Restart (R)</button></span>
+    </div>
+    <div class="arena">
+      <div class="side">
+        <div class="fighter" id="opp-box">
+          <div class="row">
+            <div class="portrait" id="opp-face"></div>
+            <div style="flex:1">
+              <h2 id="opp-name"></h2>
+              <div class="sub" id="opp-sub"></div>
+              <div class="bar hp"><i id="opp-hp-fill"></i><span id="opp-hp-text"></span></div>
+            </div>
+          </div>
+          <div class="chips" id="opp-chips"></div>
+          <div class="opp-hand" id="opp-hand"></div>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="side">
+        <div class="fighter" id="me-box">
+          <div class="row">
+            <div class="portrait">🧙</div>
+            <div style="flex:1">
+              <h2>You, the Lamplighter</h2>
+              <div class="sub">Keeper of the last honest flame</div>
+              <div class="bar me"><i id="me-hp-fill"></i><span id="me-hp-text"></span></div>
+            </div>
+          </div>
+          <div class="chips" id="me-chips"></div>
+        </div>
+        <div class="combo"><span>Suit chain</span><span class="pips" id="chain-pips"></span>
+          <span id="chain-text">Play two of one suit in a row to stoke +2 power.</span></div>
+        <div class="log" id="tip"></div>
+      </div>
+    </div>
+    <div class="hand" id="hand"></div>
+    <div class="controls">
+      <span class="oil" id="oil"></span>
+      <span class="piles" id="piles"></span>
+      <button class="btn" id="end-btn">End Turn (Space)</button>
+    </div>
+  </section>
+
+  <section id="draft">
+    <h2 id="draft-title">Floor Cleared</h2>
+    <p class="tagline" id="draft-sub"></p>
+    <div class="draft-row" id="draft-row"></div>
+    <button class="btn ghost" id="skip-draft">Skip — heal 5 instead</button>
+  </section>
+
+  <section id="end">
+    <div class="big" id="end-icon"></div>
+    <h2 id="end-title"></h2>
+    <p class="tagline" id="end-sub"></p>
+    <div class="stats" id="end-stats"></div>
+    <button class="btn" id="again-btn">Play Again (R)</button>
+  </section>
+
+</div>
+<script>
+'use strict';
+/* Lantern Ledger — an original offline card-duel campaign.
+   No network, no libraries: one file, keyboard + mouse, WebAudio chimes. */
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let seed = Number(params.get('seed') || 7);
+function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function pick(a){ return a[Math.floor(rnd() * a.length)]; }
+
+const SUITS = {
+  ember:{name:'Ember', glyph:'▲', cls:'ember'},
+  tide:{name:'Tide', glyph:'●', cls:'tide'},
+  leaf:{name:'Leaf', glyph:'◆', cls:'leaf'},
+  star:{name:'Star', glyph:'★', cls:'star'},
+};
+/* id, name, suit, cost, art, text, effect fn key, power */
+const CARDS = [
+  ['spark','Kindled Spark','ember',0,'✦','Deal 3 damage.','dmg',3],
+  ['flare','Market Flare','ember',1,'♨','Deal 6 damage.','dmg',6],
+  ['brand','Debt Brand','ember',1,'♜','Deal 4 damage and Burn 2.','burn',4],
+  ['pyre','Ledger Pyre','ember',2,'♛','Deal 11 damage.','dmg',11],
+  ['cinder','Cinder Waltz','ember',1,'❋','Deal 4 damage, draw 1.','dmgdraw',4],
+  ['inferno','Nine-Lantern Inferno','ember',3,'☀','Deal 17 damage. Rare.','dmg',17],
+  ['splash','Canal Splash','tide',0,'≈','Gain 4 Ward.','ward',4],
+  ['veil','Mist Veil','tide',1,'☁','Gain 8 Ward.','ward',8],
+  ['current','Undertow','tide',1,'≋','Deal 4 damage, gain 4 Ward.','dmgward',4],
+  ['tidecall','Tidecall','tide',1,'☾','Draw 2 cards.','draw',2],
+  ['mirror','Mirror Water','tide',2,'◐','Gain 7 Ward, draw 1.','warddraw',7],
+  ['deluge','Bell Deluge','tide',2,'♆','Deal 8 damage, gain 6 Ward. Rare.','dmgward',8],
+  ['sprout','Paper Sprout','leaf',0,'❀','Heal 3.','heal',3],
+  ['tea','Jasmine Tea','leaf',1,'♧','Heal 6.','heal',6],
+  ['thorn','Thorn Receipt','leaf',1,'♠','Deal 5 damage, heal 2.','dmgheal',5],
+  ['grove','Lantern Grove','leaf',2,'♣','Heal 5, gain 6 Ward.','healward',5],
+  ['seed','Second Seed','leaf',1,'✿','Heal 3, draw 1.','healdraw',3],
+  ['bloom','Midnight Bloom','leaf',2,'❁','Heal 10. Rare.','heal',10],
+  ['omen','Paper Omen','star',0,'✧','Gain 1 Oil.','oil',1],
+  ['chart','Star Chart','star',1,'✶','Draw 2, gain 1 Oil.','drawoil',2],
+  ['comet','Comet Clause','star',2,'☄','Deal 9 damage, draw 1.','dmgdraw',9],
+  ['eclipse','Eclipse Stamp','star',2,'◑','Deal 7 damage, weaken intent by 4.','weaken',7],
+  ['wish','Borrowed Wish','star',1,'☆','Deal 5 damage, gain 1 Oil.','dmgoil',5],
+  ['nova','Ledger Nova','star',3,'✹','Deal 13 damage, draw 2. Rare.','dmgdraw',13],
+  ['match','Spare Match','ember',0,'†','Deal 2 damage, gain 1 Oil.','dmgoil',2],
+  ['bucket','Rain Bucket','tide',0,'⚱','Gain 3 Ward, draw 1.','warddraw',3],
+  ['plum','Sour Plum','leaf',0,'●','Heal 2, deal 2 damage.','dmgheal',2],
+  ['ink','Moon Ink','star',1,'✒','Weaken intent by 5, draw 1.','weakenonly',5],
+].map(([id,name,suit,cost,art,text,kind,power]) =>
+  ({id,name,suit,cost,art,text,kind,power,rare:cost===3||text.includes('Rare')}));
+const byId = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const STARTER = ['spark','spark','flare','brand','cinder','splash','veil','current','tidecall',
+  'sprout','tea','thorn','seed','omen','chart','wish','match','bucket','plum','ink',
+  'flare','veil','thorn','wish'];
+const REWARDS = ['pyre','inferno','mirror','deluge','grove','bloom','comet','eclipse','nova','brand','chart','tea'];
+
+const RIVALS = [
+  {name:'Moth Broker', face:'🦋', hp:22, sub:'Sells yesterday\'s light at tomorrow\'s price',
+   moves:[['attack',5],['attack',6],['ward',6],['attack',7],['drain',0]]},
+  {name:'Tide Auditor', face:'🦀', hp:29, sub:'Counts every wave twice, bills you for both',
+   moves:[['attack',7],['ward',8],['attack',9],['charge',0],['attack',8],['drain',0]]},
+  {name:'The Ledger Keeper', face:'🦉', hp:36, sub:'Her book has your name on every page',
+   moves:[['attack',9],['attack',11],['ward',10],['charge',0],['attack',12],['burn',3]]},
+];
+
+let G = null;
+function newGame(){
+  G = { floor:0, hp:30, maxHp:30, deck:shuffle([...STARTER]), discard:[], hand:[],
+        score:0, turns:0, dealt:0, bestChain:0, sound:true, over:false };
+  startFloor(0);
+}
+function startFloor(f){
+  const r = RIVALS[f];
+  G.floor = f; G.opp = { ...r, hp:r.hp, maxHp:r.hp, ward:0, burn:0, charge:0, moveIdx:0 };
+  G.ward = 0; G.oil = 3; G.bonusOil = 0; G.chainSuit = null; G.chain = 0;
+  G.suitsThisTurn = new Set(); G.rainbowDone = false; G.busy = false;
+  G.discard.push(...G.hand); G.hand = [];
+  drawCards(5);
+  planIntent();
+  show('battle'); logClear();
+  addLog(`<span class="hl">Floor ${f+1} — ${r.name}</span> steps into the lantern light.`, '');
+  addLog(`Her intent is shown above. Chain one suit to stoke your flame.`, '');
+  render();
+}
+function planIntent(){
+  const r = G.opp; const [kind, val] = r.moves[r.moveIdx % r.moves.length];
+  r.intent = { kind, val: kind === 'attack' ? val + r.charge : val };
+  if (kind === 'attack') r.charge = 0;
+}
+function drawCards(n){
+  for (let i = 0; i < n; i++){
+    if (!G.deck.length){ G.deck = shuffle(G.discard); G.discard = []; }
+    if (G.deck.length && G.hand.length < 7) G.hand.push(G.deck.pop());
+  }
+}
+/* ---------- sound: tiny WebAudio chimes, no audio files ---------- */
+let audioCtx = null;
+function chime(freq, dur = 0.14, type = 'sine'){
+  if (!G || !G.sound) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sound is decoration only */ }
+}
+const SUIT_FREQ = { ember:523, tide:392, leaf:440, star:659 };
+
+/* ---------- combat ---------- */
+function hurtOpp(amount, label){
+  const blocked = Math.min(G.opp.ward, amount);
+  G.opp.ward -= blocked;
+  const dealt = amount - blocked;
+  G.opp.hp -= dealt; G.dealt += dealt; G.score += dealt * 10;
+  floatNum('opp-box', '-' + amount, '#ffb3ba');
+  shake('opp-box');
+  addLog(`${label} hits for <span class="hurt">${amount}</span>${blocked ? ` (${blocked} warded)` : ''}.`, '');
+}
+function hurtMe(amount, label){
+  const blocked = Math.min(G.ward, amount);
+  G.ward -= blocked;
+  G.hp -= (amount - blocked);
+  floatNum('me-box', '-' + amount, '#ffb3ba');
+  shake('me-box');
+  addLog(`${label} hits you for <span class="hurt">${amount}</span>${blocked ? ` (${blocked} warded)` : ''}.`, '');
+}
+function healMe(amount){
+  const before = G.hp;
+  G.hp = Math.min(G.maxHp, G.hp + amount);
+  if (G.hp > before) addLog(`You heal <span class="heal">${G.hp - before}</span>.`, '');
+}
+function playCard(index){
+  if (!G || G.busy || G.over) return;
+  const id = G.hand[index]; if (!id) return;
+  const card = byId[id];
+  if (card.cost > G.oil){ addLog(`Not enough Lantern Oil for ${card.name}.`, ''); chime(180, .12, 'square'); return; }
+  G.oil -= card.cost;
+  G.hand.splice(index, 1); G.discard.push(id);
+  /* suit chain: consecutive cards of one suit stoke +2 power per link */
+  if (G.chainSuit === card.suit) G.chain += 1; else { G.chainSuit = card.suit; G.chain = 1; }
+  G.bestChain = Math.max(G.bestChain, G.chain);
+  const bonus = (G.chain - 1) * 2;
+  const power = card.power + bonus;
+  G.suitsThisTurn.add(card.suit);
+  chime(SUIT_FREQ[card.suit] + G.chain * 40);
+  addLog(`You play <span class="hl">${card.name}</span>${bonus ? ` — chain x${G.chain}, +${bonus} power!` : '.'}`, '');
+  const k = card.kind;
+  if (k.startsWith('dmg') || k === 'burn' || k === 'weaken') hurtOpp(power, card.name);
+  if (k === 'burn'){ G.opp.burn += 2; addLog(`${G.opp.name} is Burning (2/turn).`, ''); }
+  if (k === 'weaken'){ weakenIntent(power === card.power ? 4 : 4 + bonus); }
+  if (k === 'weakenonly'){ weakenIntent(5 + bonus); drawCards(1); }
+  if (k === 'ward' || k === 'warddraw'){ G.ward += power; addLog(`You gain ${power} Ward.`, ''); }
+  if (k === 'dmgward'){ G.ward += card.id === 'deluge' ? 6 : 4; }
+  if (k === 'heal' || k === 'healdraw'){ healMe(power); }
+  if (k === 'dmgheal'){ healMe(card.id === 'thorn' ? 2 : 2); }
+  if (k === 'healward'){ healMe(5 + bonus); G.ward += 6; }
+  if (k === 'draw'){ drawCards(power); }
+  if (k === 'dmgdraw' || k === 'warddraw' || k === 'healdraw'){ drawCards(card.id === 'nova' ? 2 : 1); }
+  if (k === 'oil'){ G.oil += 1; }
+  if (k === 'drawoil'){ drawCards(2); G.oil += 1; }
+  if (k === 'dmgoil'){ G.oil += 1; }
+  /* rainbow: all four suits in one turn */
+  if (G.suitsThisTurn.size === 4 && !G.rainbowDone){
+    G.rainbowDone = true; G.oil += 1; drawCards(1); G.score += 150;
+    addLog(`<span class="hl">Four-suit rainbow!</span> Draw 1, +1 Oil, +150 score.`, '');
+    chime(880, .25); setTimeout(() => chime(1174, .3), 120);
+  }
+  render();
+  checkFloorEnd();
+}
+function weakenIntent(amount){
+  if (G.opp.intent.kind === 'attack'){
+    G.opp.intent.val = Math.max(0, G.opp.intent.val - amount);
+    addLog(`${G.opp.name}'s intent weakens to ${G.opp.intent.val}.`, '');
+  } else addLog(`${G.opp.name} has no attack to weaken.`, '');
+}
+function endTurn(){
+  if (!G || G.busy || G.over) return;
+  G.busy = true; G.turns += 1;
+  G.discard.push(...G.hand); G.hand = [];
+  G.chainSuit = null; G.chain = 0; G.suitsThisTurn = new Set(); G.rainbowDone = false;
+  const r = G.opp, it = r.intent;
+  setTimeout(() => {
+    if (r.burn > 0){ r.hp -= r.burn; addLog(`Burn scorches ${r.name} for <span class="hurt">${r.burn}</span>.`, ''); }
+    if (r.hp > 0){
+      if (it.kind === 'attack') hurtMe(it.val, r.name);
+      else if (it.kind === 'ward'){ r.ward += it.val; addLog(`${r.name} gains ${it.val} Ward.`, ''); }
+      else if (it.kind === 'charge'){ r.charge += 4; addLog(`${r.name} charges her lantern — next attack +4!`, ''); }
+      else if (it.kind === 'drain'){ G.bonusOil = -1; addLog(`${r.name} siphons your oil — one less next turn.`, ''); }
+      else if (it.kind === 'burn'){ hurtMe(it.val, r.name + "'s embers"); }
+    }
+    r.moveIdx += 1; planIntent();
+    G.ward = 0;
+    G.oil = Math.max(1, 3 + G.bonusOil); G.bonusOil = 0;
+    drawCards(5);
+    G.busy = false;
+    render();
+    if (!checkFloorEnd() && G.hp <= 0) lose();
+  }, 420);
+  render();
+}
+function checkFloorEnd(){
+  if (G.opp.hp > 0) return false;
+  G.score += 400 + G.floor * 200;
+  chime(784, .3); setTimeout(() => chime(1046, .4), 150);
+  if (G.floor >= RIVALS.length - 1){ win(); return true; }
+  healMe(6);
+  showDraft();
+  return true;
+}
+function showDraft(){
+  show('draft');
+  $('draft-title').textContent = `Floor ${G.floor + 1} Cleared — ${G.opp.name} bows out`;
+  $('draft-sub').textContent = 'You heal 6. Draft one card into your deck for the floors above, or skip to heal 5 more.';
+  const offers = shuffle([...REWARDS]).slice(0, 3);
+  $('draft-row').innerHTML = offers.map(id => cardHtml(byId[id], null, true)).join('');
+  [...$('draft-row').children].forEach((el, i) => el.onclick = () => {
+    G.deck.push(offers[i]); shuffle(G.deck);
+    addLogLater = `Drafted ${byId[offers[i]].name}.`;
+    startFloor(G.floor + 1);
+  });
+}
+let addLogLater = '';
+function win(){
+  G.over = true; G.score += G.hp * 25;
+  show('end');
+  $('end-icon').textContent = '🏮';
+  $('end-title').textContent = 'The Ledger Burns Bright';
+  $('end-sub').textContent = 'Three floors climbed, every debt forgiven. The night market glows because you kept the flame honest.';
+  $('end-stats').innerHTML = statsHtml();
+}
+function lose(){
+  G.over = true;
+  show('end');
+  $('end-icon').textContent = '🕯️';
+  $('end-title').textContent = 'Your Lantern Gutters Out';
+  $('end-sub').textContent = `${G.opp.name} closes the book on floor ${G.floor + 1}. Chain one suit, ward the big intents, and try again.`;
+  $('end-stats').innerHTML = statsHtml();
+}
+function statsHtml(){
+  return `<span><b>${G.score}</b>Score</span><span><b>${G.floor + 1} / 3</b>Floors</span>
+    <span><b>${G.turns}</b>Turns</span><span><b>${G.dealt}</b>Damage dealt</span>
+    <span><b>x${G.bestChain}</b>Best chain</span>`;
+}
+
+/* ---------- rendering ---------- */
+function show(name){
+  for (const s of ['title','battle','draft','end'])
+    $(s).style.display = s === name ? 'flex' : 'none';
+}
+function cardHtml(card, key, playable){
+  const suit = SUITS[card.suit];
+  return `<div class="card ${card.suit}${card.rare ? ' rare' : ''}${playable ? '' : ' unplayable'}">
+    <div class="cost">${card.cost}</div>${key ? `<div class="key">${key}</div>` : ''}
+    <h3>${card.name}</h3><div class="art">${card.art}</div>
+    <div class="suitline">${suit.glyph} ${suit.name}</div><p>${card.text}</p></div>`;
+}
+function intentText(it){
+  return { attack:`⚔ Intent: attack ${it.val}`, ward:`🛡 Intent: gain ${it.val} Ward`,
+    charge:'🔥 Intent: charge (+4 next attack)', drain:'🪔 Intent: siphon your oil',
+    burn:`♨ Intent: embers for ${it.val}` }[it.kind];
+}
+function render(){
+  if (!G || !G.opp) return;
+  const r = G.opp;
+  $('floor-label').textContent = `FLOOR ${G.floor + 1} OF 3 · ${r.name.toUpperCase()}`;
+  $('score-label').textContent = `Score ${G.score} · Turn ${G.turns + 1}`;
+  $('opp-face').textContent = r.face;
+  $('opp-name').textContent = r.name;
+  $('opp-sub').textContent = r.sub;
+  $('opp-hp-fill').style.width = Math.max(0, r.hp / r.maxHp * 100) + '%';
+  $('opp-hp-text').textContent = `${Math.max(0, r.hp)} / ${r.maxHp} HP`;
+  $('opp-chips').innerHTML =
+    `<span class="chip intent">${intentText(r.intent)}</span>` +
+    (r.ward ? `<span class="chip ward">🛡 Ward ${r.ward}</span>` : '') +
+    (r.burn ? `<span class="chip burn">♨ Burn ${r.burn}/turn</span>` : '') +
+    (r.charge ? `<span class="chip burn">🔥 Charged +${r.charge}</span>` : '');
+  $('opp-hand').innerHTML = Array.from({length:5}, () => '<div class="card-back">🏮</div>').join('');
+  $('me-hp-fill').style.width = Math.max(0, G.hp / G.maxHp * 100) + '%';
+  $('me-hp-text').textContent = `${Math.max(0, G.hp)} / ${G.maxHp} HP`;
+  $('me-chips').innerHTML =
+    (G.ward ? `<span class="chip ward">🛡 Ward ${G.ward} (until your next turn)</span>` : '') +
+    `<span class="chip">Deck ${G.deck.length} · Discard ${G.discard.length}</span>`;
+  const suits = ['ember','tide','leaf','star'];
+  $('chain-pips').innerHTML = suits.map(s =>
+    `<span class="pip${G.suitsThisTurn.has(s) ? ' on-' + s : ''}"></span>`).join('');
+  $('chain-text').textContent = G.chain > 1
+    ? `${SUITS[G.chainSuit].name} chain x${G.chain} — next ${SUITS[G.chainSuit].name} card gets +${G.chain * 2} power.`
+    : 'Play two of one suit in a row to stoke +2 power. All four suits: rainbow bonus.';
+  $('tip').innerHTML = `<div><span class="hl">Lamplighter's notes</span></div>
+    <div>Ward absorbs damage, then fades at your next turn.</div>
+    <div>Burn ticks at the end of your turn, through Ward.</div>
+    <div>0-cost cards keep a chain alive for free.</div>
+    <div>Draft after each floor; your HP carries upward.</div>`;
+  $('hand').innerHTML = G.hand.map((id, i) =>
+    cardHtml(byId[id], i + 1, byId[id].cost <= G.oil && !G.busy)).join('');
+  [...$('hand').children].forEach((el, i) => el.onclick = () => playCard(i));
+  $('oil').innerHTML = 'Lantern Oil ' + [0,1,2,3,4].map(i =>
+    `<span class="drop${i < G.oil ? ' full' : ''}">🪔</span>`).join('') + ` ${G.oil}`;
+  $('piles').textContent = `Hand ${G.hand.length} · Deck ${G.deck.length} · Discard ${G.discard.length}`;
+  $('end-btn').disabled = G.busy;
+}
+function logClear(){ $('log').innerHTML = ''; if (addLogLater){ addLog(addLogLater, ''); addLogLater = ''; } }
+function addLog(html){
+  const box = $('log'); if (!box) return;
+  const div = document.createElement('div'); div.innerHTML = html;
+  box.appendChild(div);
+  while (box.children.length > 6) box.removeChild(box.firstChild);
+}
+function shake(id){ const el = $(id); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+function floatNum(id, text, color){
+  const el = document.createElement('div');
+  el.className = 'float-num'; el.textContent = text; el.style.color = color;
+  el.style.right = '36px'; el.style.top = '18px';
+  $(id).appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+
+/* ---------- wiring + screenshot states ---------- */
+$('title-rivals').innerHTML = RIVALS.map((r, i) =>
+  `<div class="rival-card"><div class="face">${r.face}</div><h3>Floor ${i + 1}: ${r.name}</h3>
+   <p class="hp">${r.hp} HP</p><p>${r.sub}</p></div>`).join('');
+const stars = $('stars');
+for (let i = 0; i < 90; i++){
+  const s = document.createElement('i');
+  s.style.left = rnd() * 100 + '%'; s.style.top = rnd() * 100 + '%';
+  s.style.animationDelay = (rnd() * 2.8) + 's';
+  stars.appendChild(s);
+}
+$('start-btn').onclick = () => { chime(659, .2); newGame(); };
+$('again-btn').onclick = () => newGame();
+$('restart-btn').onclick = () => newGame();
+$('end-btn').onclick = () => endTurn();
+$('skip-draft').onclick = () => { healMe(5); startFloor(G.floor + 1); };
+$('sound-btn').onclick = (e) => {
+  if (G) G.sound = !G.sound;
+  e.target.textContent = 'Sound: ' + (!G || G.sound ? 'on' : 'off');
+};
+document.addEventListener('keydown', (e) => {
+  if (e.key >= '1' && e.key <= '7') playCard(Number(e.key) - 1);
+  else if (e.code === 'Space'){ e.preventDefault(); if ($('battle').style.display !== 'none') endTurn(); }
+  else if (e.key === 'r' || e.key === 'R') newGame();
+  else if (e.key === 'Enter' && $('title').style.display !== 'none') newGame();
+});
+
+/* Deterministic states for screenshots: ?screen=title|game|win|loss */
+const screen = params.get('screen');
+if (screen === 'game'){
+  newGame();
+  G.floor = 1; G.hp = 23; G.score = 1240; G.turns = 6; G.dealt = 41; G.bestChain = 3;
+  G.opp = { ...RIVALS[1], hp:17, maxHp:29, ward:4, burn:2, charge:0, moveIdx:2,
+            intent:{kind:'attack', val:9} };
+  G.hand = ['flare','brand','veil','comet','tea'];
+  G.oil = 2; G.ward = 5; G.chainSuit = 'ember'; G.chain = 2;
+  G.suitsThisTurn = new Set(['ember','tide']);
+  show('battle'); logClear();
+  addLog('<span class="hl">Floor 2 — Tide Auditor</span> counts your waves twice.');
+  addLog('You play <span class="hl">Market Flare</span> — Ember chain x2, +2 power!');
+  addLog('Market Flare hits for <span class="hurt">8</span> (4 warded).');
+  addLog('Debt Brand set her <span class="hurt">Burning (2/turn)</span>.');
+  addLog('Ward up before her 9-damage intent lands.');
+  render();
+} else if (screen === 'win'){
+  newGame(); G.floor = 2; G.hp = 14; G.score = 3865; G.turns = 19; G.dealt = 87; G.bestChain = 4;
+  win();
+} else if (screen === 'loss'){
+  newGame(); G.floor = 1; G.hp = 0; G.score = 1180; G.turns = 11; G.dealt = 38; G.bestChain = 3;
+  G.opp = { ...RIVALS[1], hp:9, maxHp:29, ward:0, burn:0, charge:0, moveIdx:3, intent:{kind:'attack',val:9} };
+  lose();
+} else {
+  show('title');
+}
+</script>
+</body>
+</html>
