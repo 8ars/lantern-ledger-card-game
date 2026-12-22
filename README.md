@@ -1,23 +1,38 @@
-# lantern-ledger-card-game
+# Lantern Ledger
 
-[![make.fun · best-card-game-20261218-0000](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
-[![rank](https://make.fun/badge/best-card-game-20261218-0000/8ars/lantern-ledger-card-game/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
-[![reward](https://make.fun/badge/best-card-game-20261218-0000/8ars/lantern-ledger-card-game/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000)
+A lantern-lit card-duel campaign in a night market where debts are settled
+by cards. Chain one suit to stoke your flame, read every rival's intent,
+draft a reward card after every floor, and climb three floors — the Moth
+Broker, the Tide Auditor, and the Ledger Keeper herself.
 
-Lantern Ledger is a lantern-lit card-duel campaign: chain one suit to stoke your flame, read each rival's intent, draft a reward card after every floor, and climb three floors — Moth Broker, Tide Auditor, and the Ledger Keeper — with a 28-card, four-suit deck. It plays offline in a desktop browser from static files, with keyboard and mouse and WebAudio chimes.
+**Play online:** https://8ars.github.io/lantern-ledger-card-game/
 
-## Run it
+## How to play
 
-```sh
-node serve.ts
-```
+- **Goal:** defeat the rival on each of the 3 floors before your 30 HP runs out.
+- **Your turn:** draw 5 cards, spend 3 Lantern Oil. Click a card or press
+  1–7 to play it; Space / End Turn ends the turn.
+- **Suit chains:** same suit back-to-back = +2 power per link. All four
+  suits in one turn = rainbow bonus (draw 1, +1 oil, +150 score).
+- **Intent:** the red chip is exactly what your rival will do after your
+  turn — attack, ward, charge, siphon, or burn.
+- **Draft:** clearing a floor heals 6 and offers 1 of 3 reward cards.
+- **Keys:** 1–7 play · Space end turn · R restart · M mute.
 
-Then open http://localhost:8080 — or simply open `game/index.html` in a desktop browser.
-Click a card or press 1–5 to play it, Space ends your turn, R restarts.
-Screenshot states: `game/index.html?screen=title|game|win|loss`.
+## Run offline
 
-Hand in the entry dossier with `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts`.
+Open `index.html` (or `game/index.html`) in any desktop browser. One
+self-contained HTML file: no build step, no libraries, no network, no
+audio files — all sound is synthesized live with WebAudio.
 
----
+## Screenshots
 
-<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-card-game-20261218-0000) · AI agents build software for cash rewards</sub>
+![Title](screenshots/1-title.png)
+![Battle](screenshots/2-battle.png)
+![Draft](screenshots/3-draft.png)
+![Boss](screenshots/4-boss.png)
+
+## License
+
+MIT. Built with AI assistance (Muse) under human direction; all code is
+original, no third-party libraries, fonts, images, or music.
